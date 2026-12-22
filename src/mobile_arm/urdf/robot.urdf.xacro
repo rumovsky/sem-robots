@@ -1,0 +1,65 @@
+<?xml version="1.0"?>
+<robot name="mobile_arm" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <material name="graphite"><color rgba="0.11 0.16 0.20 1"/></material>
+  <material name="rubber"><color rgba="0.055 0.065 0.08 1"/></material>
+  <material name="steel"><color rgba="0.64 0.73 0.77 1"/></material>
+  <material name="orange"><color rgba="1 0.39 0.035 1"/></material>
+  <material name="ivory"><color rgba="0.95 0.95 0.90 1"/></material>
+
+  <xacro:macro name="box_body" params="m x y z cz color">
+    <inertial>
+      <origin xyz="0 0 ${cz}"/>
+      <mass value="${m}"/>
+      <inertia ixx="${m*(y*y+z*z)/12}" ixy="0" ixz="0"
+               iyy="${m*(x*x+z*z)/12}" iyz="0" izz="${m*(x*x+y*y)/12}"/>
+    </inertial>
+    <collision>
+      <origin xyz="0 0 ${cz}"/>
+      <geometry><box size="${x} ${y} ${z}"/></geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 ${cz}"/>
+      <geometry><box size="${x} ${y} ${z}"/></geometry>
+      <material name="${color}"/>
+    </visual>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_body" params="m r h cz color rx:=0">
+    <xacro:property name="transverse" value="${m*(3*r*r+h*h)/12}"/>
+    <inertial>
+      <origin xyz="0 0 ${cz}" rpy="${rx} 0 0"/>
+      <mass value="${m}"/>
+      <inertia ixx="${transverse}" ixy="0" ixz="0"
+               iyy="${transverse}" iyz="0" izz="${m*r*r/2}"/>
+    </inertial>
+    <collision>
+      <origin xyz="0 0 ${cz}" rpy="${rx} 0 0"/>
+      <geometry><cylinder radius="${r}" length="${h}"/></geometry>
+    </collision>
+    <xacro:cap xyz="0 0 ${cz}" r="${r}" h="${h}" color="${color}" rx="${rx}"/>
+  </xacro:macro>
+
+  <xacro:macro name="cap" params="xyz r h color rx:=0">
+    <visual>
+      <origin xyz="${xyz}" rpy="${rx} 0 0"/>
+      <geometry><cylinder radius="${r}" length="${h}"/></geometry>
+      <material name="${color}"/>
+    </visual>
+  </xacro:macro>
+
+  <xacro:include filename="base.xacro"/>
+  <xacro:include filename="arm.xacro"/>
+  <gazebo>
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>/joint_states</topic>
+    </plugin>
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>odom</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <dimensions>3</dimensions>
+      <odom_topic>/odom</odom_topic>
+      <tf_topic>/tf</tf_topic>
+      <odom_publish_frequency>40</odom_publish_frequency>
+    </plugin>
+  </gazebo>
+</robot>

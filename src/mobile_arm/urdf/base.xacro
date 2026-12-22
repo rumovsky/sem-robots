@@ -1,0 +1,93 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <link name="base_link"/>
+  <joint name="chassis_joint" type="fixed">
+    <parent link="base_link"/><child link="chassis"/>
+  </joint>
+  <link name="chassis">
+    <xacro:box_body m="9.5" x="0.48" y="0.275" z="0.10" cz="0" color="graphite"/>
+    <visual>
+      <origin xyz="0.241 0 0.009"/>
+      <geometry><box size="0.005 0.225 0.020"/></geometry>
+      <material name="ivory"/>
+    </visual>
+  </link>
+  <joint name="deck_joint" type="fixed">
+    <parent link="chassis"/><child link="deck"/>
+    <origin xyz="0 0 0.05"/>
+  </joint>
+  <link name="deck">
+    <xacro:box_body m="0.9" x="0.46" y="0.28" z="0.016" cz="0.008" color="orange"/>
+  </link>
+
+  <xacro:macro name="wheel" params="name x side">
+    <joint name="${name}_wheel_joint" type="continuous">
+      <parent link="chassis"/><child link="${name}_wheel"/>
+      <origin xyz="${x} ${side*0.18} -0.035"/>
+      <axis xyz="0 1 0"/>
+      <limit effort="4" velocity="24"/>
+      <dynamics damping="0.002"/>
+    </joint>
+    <link name="${name}_wheel">
+      <xacro:cylinder_body m="0.273" r="0.075" h="0.07" cz="0" color="rubber" rx="${pi/2}"/>
+    </link>
+    <joint name="${name}_hub_mount" type="fixed">
+      <parent link="${name}_wheel"/><child link="${name}_hub"/>
+      <origin xyz="0 ${side*0.039} 0"/>
+    </joint>
+    <link name="${name}_hub">
+      <xacro:cylinder_body m="0.045" r="0.047" h="0.008" cz="0" color="steel" rx="${pi/2}"/>
+      <xacro:cap xyz="0 ${side*0.005} 0" r="0.014" h="0.006" color="steel" rx="${pi/2}"/>
+    </link>
+    <joint name="${name}_marker_mount" type="fixed">
+      <parent link="${name}_hub"/><child link="${name}_marker"/>
+      <origin xyz="0.030 ${side*0.006} 0"/>
+    </joint>
+    <link name="${name}_marker">
+      <xacro:box_body m="0.002" x="0.028" y="0.004" z="0.012" cz="0" color="graphite"/>
+    </link>
+    <gazebo reference="${name}_wheel">
+      <mu1>0.85</mu1><mu2>0.85</mu2>
+    </gazebo>
+  </xacro:macro>
+  <xacro:wheel name="front_left"  x="0.17" side="1"/>
+  <xacro:wheel name="mid_left"    x="0" side="1"/>
+  <xacro:wheel name="rear_left"   x="-0.17" side="1"/>
+  <xacro:wheel name="front_right" x="0.17" side="-1"/>
+  <xacro:wheel name="mid_right"   x="0" side="-1"/>
+  <xacro:wheel name="rear_right"  x="-0.17" side="-1"/>
+
+  <gazebo reference="base_link">
+    <sensor name="imu_sensor" type="imu">
+      <pose>0 0 0 ${pi} 0 0</pose>
+      <always_on>true</always_on>
+      <update_rate>400</update_rate>
+    </sensor>
+  </gazebo>
+  <xacro:macro name="motor" params="channel name">
+    <control channel="${channel}">
+      <jointName>${name}_wheel_joint</jointName>
+      <type>VELOCITY</type>
+      <useForce>0</useForce>
+      <servo_min>1000</servo_min><servo_max>2000</servo_max>
+      <offset>-0.5</offset><multiplier>32</multiplier>
+    </control>
+  </xacro:macro>
+  <gazebo>
+    <plugin name="ArduPilotPlugin" filename="ArduPilotPlugin">
+      <fdm_addr>127.0.0.1</fdm_addr>
+      <fdm_port_in>9002</fdm_port_in>
+      <connectionTimeoutMaxCount>5</connectionTimeoutMaxCount>
+      <lock_step>1</lock_step>
+      <modelXYZToAirplaneXForwardZDown degrees="true">0 0 0 180 0 0</modelXYZToAirplaneXForwardZDown>
+      <gazeboXYZToNED degrees="true">0 0 0 180 0 90</gazeboXYZToNED>
+      <imuName>imu_sensor</imuName>
+      <xacro:motor channel="0" name="front_left"/>
+      <xacro:motor channel="0" name="mid_left"/>
+      <xacro:motor channel="0" name="rear_left"/>
+      <xacro:motor channel="2" name="front_right"/>
+      <xacro:motor channel="2" name="mid_right"/>
+      <xacro:motor channel="2" name="rear_right"/>
+    </plugin>
+  </gazebo>
+</robot>

@@ -1,0 +1,89 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <joint name="arm_mount" type="fixed">
+    <parent link="deck"/><child link="pedestal"/>
+    <origin xyz="-0.055 0 0.016"/>
+  </joint>
+  <link name="pedestal">
+    <xacro:cylinder_body m="0.62" r="0.09" h="0.038" cz="0.019" color="graphite"/>
+    <xacro:cap xyz="0 0 0.006" r="0.103" h="0.012" color="steel"/>
+  </link>
+
+  <xacro:macro name="axis_joint" params="n parent child z axis lo hi tilt:=0">
+    <joint name="j${n}" type="revolute">
+      <parent link="${parent}"/><child link="${child}"/>
+      <origin xyz="0 0 ${z}" rpy="0 ${tilt} 0"/>
+      <axis xyz="${axis}"/>
+      <limit lower="${lo}" upper="${hi}" velocity="1.2" effort="12"/>
+    </joint>
+    <gazebo>
+      <plugin filename="gz-sim-joint-position-controller-system"
+              name="gz::sim::systems::JointPositionController">
+        <joint_name>j${n}</joint_name>
+        <topic>/arm/j${n}</topic>
+        <use_velocity_commands>true</use_velocity_commands>
+        <cmd_max>0.95</cmd_max>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:axis_joint n="1" parent="pedestal" child="turret" z="0.039"
+                    axis="0 0 1" lo="-2.9" hi="2.9"/>
+  <link name="turret">
+    <xacro:cylinder_body m="0.53" r="0.062" h="0.082" cz="0.041" color="orange"/>
+    <xacro:cap xyz="0 0 0.011" r="0.073" h="0.022" color="ivory"/>
+    <xacro:cap xyz="0 0 0.10" r="0.055" h="0.125" rx="${pi/2}" color="graphite"/>
+  </link>
+
+  <xacro:axis_joint n="2" parent="turret" child="upper_arm" z="0.10"
+                    axis="0 1 0" lo="-0.55" hi="0.48"/>
+  <link name="upper_arm">
+    <xacro:box_body m="0.54" x="0.067" y="0.082" z="0.171" cz="0.1145" color="orange"/>
+    <xacro:cap xyz="0 0 0" r="0.037" h="0.133" rx="${pi/2}" color="steel"/>
+    <xacro:cap xyz="0 0 0.23" r="0.047" h="0.105" rx="${pi/2}" color="graphite"/>
+    <visual>
+      <origin xyz="0 0 0.115"/>
+      <geometry><box size="0.038 0.084 0.114"/></geometry>
+      <material name="ivory"/>
+    </visual>
+  </link>
+
+  <xacro:axis_joint n="3" parent="upper_arm" child="forearm" z="0.23"
+                    axis="0 1 0" tilt="1.17" lo="-0.55" hi="0.27"/>
+  <link name="forearm">
+    <xacro:cylinder_body m="0.35" r="0.032" h="0.149" cz="0.1035" color="ivory"/>
+    <xacro:cap xyz="0 0 0" r="0.029" h="0.115" rx="${pi/2}" color="orange"/>
+    <xacro:cap xyz="0 0 0.156" r="0.034" h="0.036" color="orange"/>
+  </link>
+
+  <xacro:axis_joint n="4" parent="forearm" child="wrist_roll" z="0.179"
+                    axis="0 0 1" lo="-2.9" hi="2.9"/>
+  <link name="wrist_roll">
+    <xacro:cylinder_body m="0.16" r="0.033" h="0.050" cz="0.025" color="graphite"/>
+    <xacro:cap xyz="0 0 0.062" r="0.031" h="0.071" rx="${pi/2}" color="orange"/>
+  </link>
+
+  <xacro:axis_joint n="5" parent="wrist_roll" child="wrist_pitch" z="0.062"
+                    axis="0 1 0" lo="-0.85" hi="0.85"/>
+  <link name="wrist_pitch">
+    <xacro:cylinder_body m="0.105" r="0.022" h="0.042" cz="0.034" color="steel"/>
+    <xacro:cap xyz="0 0 0" r="0.018" h="0.077" rx="${pi/2}" color="graphite"/>
+  </link>
+
+  <xacro:axis_joint n="6" parent="wrist_pitch" child="tool" z="0.056"
+                    axis="0 0 1" lo="-3.14" hi="3.14"/>
+  <link name="tool">
+    <xacro:box_body m="0.065" x="0.04" y="0.082" z="0.024" cz="0.012" color="graphite"/>
+  </link>
+  <xacro:macro name="finger" params="name y">
+    <joint name="${name}_mount" type="fixed">
+      <parent link="tool"/><child link="${name}"/>
+      <origin xyz="0 ${y} 0.024"/>
+    </joint>
+    <link name="${name}">
+      <xacro:box_body m="0.015" x="0.024" y="0.012" z="0.052" cz="0.026" color="orange"/>
+    </link>
+  </xacro:macro>
+  <xacro:finger name="finger_left" y="0.035"/>
+  <xacro:finger name="finger_right" y="-0.035"/>
+</robot>
